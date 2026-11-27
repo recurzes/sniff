@@ -1,13 +1,24 @@
+from contextlib import asynccontextmanager
 from http import HTTPStatus
 
+from httpx2 import AsyncClient
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.auth import require_api_key
+from app.intake import intake_routes
 
-app = FastAPI(title="Sniff", openapi_url=None, docs_url=None, redoc_url=None)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with AsyncClient(timeout=3) as client:
+        app.state.supabase_http = client
+        yield
+
+
+app = FastAPI(title="Sniff", openapi_url=None, docs_url=None, redoc_url=None, lifespan=lifespan)
 protected_routes = APIRouter(dependencies=[Depends(require_api_key)])
 
 
@@ -49,4 +60,5 @@ async def openapi_schema() -> JSONResponse:
     return JSONResponse(app.openapi(), headers={"Cache-Control": "no-store"})
 
 
+protected_routes.include_router(intake_routes)
 app.include_router(protected_routes)
