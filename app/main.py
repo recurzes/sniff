@@ -11,6 +11,7 @@ from app.auth import require_api_key
 from app.incidents import ack_routes, incident_routes
 from app.intake import intake_routes
 from app.rules import rules_routes
+from app.status import status_routes
 
 
 @asynccontextmanager
@@ -68,3 +69,4 @@ protected_routes.include_router(rules_routes)
 protected_routes.include_router(incident_routes)
 app.include_router(protected_routes)
 app.include_router(ack_routes)
+app.include_router(status_routes)
