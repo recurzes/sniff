@@ -28,6 +28,7 @@ def intake(monkeypatch, tmp_path):
     monkeypatch.setenv("API_KEY_N8N", KEY)
     monkeypatch.setenv("API_KEY_MAKE", "fake-make-intake-key")
     monkeypatch.setenv("API_KEY_ZAPIER", "fake-zapier-intake-key")
+    monkeypatch.delenv("ALERT_WEBHOOK_URL", raising=False)
     get_settings.cache_clear()
     prefix = f"intake-test-{uuid4()}"
     with TestClient(app) as api, httpx2.Client(
@@ -368,7 +369,9 @@ def test_evaluate_uses_fake_clock_latest_report_and_grace(intake, monkeypatch):
 
     for minute in (64, 65):
         evaluated_at = start + timedelta(minutes=minute)
-        assert api.post("/evaluate", headers=AUTH).raise_for_status().json() == {"missed_run_opened": 0}
+        assert api.post("/evaluate", headers=AUTH).raise_for_status().json() == {
+            "missed_run_opened": 0, "alerts_sent": 0, "alerts_failed": 0,
+        }
 
     evaluated_at = start + timedelta(minutes=66)
     barrier = Barrier(2, timeout=5)
@@ -383,7 +386,9 @@ def test_evaluate_uses_fake_clock_latest_report_and_grace(intake, monkeypatch):
 
     for minute, count in [(66, 0), (95, 0), (96, 1), (1450, 0), (1451, 1)]:
         evaluated_at = start + timedelta(minutes=minute)
-        assert api.post("/evaluate", headers=AUTH).raise_for_status().json() == {"missed_run_opened": count}
+        assert api.post("/evaluate", headers=AUTH).raise_for_status().json() == {
+            "missed_run_opened": count, "alerts_sent": 0, "alerts_failed": 0,
+        }
 
     hourly, = incidents_for(rest, ids["hourly"])
     assert (hourly["type"], hourly["severity"], hourly["status"]) == ("missed_run", "critical", "open")

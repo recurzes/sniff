@@ -8,14 +8,16 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from app.auth import require_api_key
+from app.incidents import ack_routes, incident_routes
 from app.intake import intake_routes
 from app.rules import rules_routes
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with AsyncClient(timeout=3) as client:
-        app.state.supabase_http = client
+    async with AsyncClient(timeout=3) as db_http, AsyncClient(timeout=3) as alert_http:
+        app.state.supabase_http = db_http
+        app.state.alert_http = alert_http
         yield
 
 
@@ -63,4 +65,6 @@ async def openapi_schema() -> JSONResponse:
 
 protected_routes.include_router(intake_routes)
 protected_routes.include_router(rules_routes)
+protected_routes.include_router(incident_routes)
 app.include_router(protected_routes)
+app.include_router(ack_routes)

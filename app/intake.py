@@ -2,10 +2,11 @@ from datetime import UTC
 from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
+from app.alerts import AlertClient, deliver_event_alerts
 from app.auth import Platform, require_api_key
 from app.supabase import Supabase, get_supabase
 
@@ -72,7 +73,8 @@ class WorkflowHealth(Workflow):
 
 @intake_routes.post("/events", response_model=Event)
 async def report_run(
-    report: RunReport, platform: Annotated[Platform, Depends(require_api_key)], db: Database
+    report: RunReport, platform: Annotated[Platform, Depends(require_api_key)], db: Database,
+    background_tasks: BackgroundTasks, alert_http: AlertClient,
 ):
     if report.platform != platform:
         raise HTTPException(status_code=403, detail="API key does not match the report platform.")
@@ -80,7 +82,10 @@ async def report_run(
     payload = report.model_dump()
     if report.error_message is not None:
         payload["error_message"] = report.error_message[:300]
-    return await db.request("POST", "rpc/report_run", json={"report": payload})
+    event = await db.request("POST", "rpc/report_run", json={"report": payload})
+    if db.settings.alert_webhook_url is not None:
+        background_tasks.add_task(deliver_event_alerts, db, alert_http, event)
+    return event
 
 
 @intake_routes.get("/workflows", response_model=list[WorkflowHealth])
