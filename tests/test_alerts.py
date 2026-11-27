@@ -37,6 +37,7 @@ def test_build_alert(kind):
 def alerts(intake, monkeypatch):
     api, _, _ = intake
     monkeypatch.setenv("ALERT_WEBHOOK_URL", "https://alerts.example.com/webhook")
+    monkeypatch.setenv("ALERT_WEBHOOK_SECRET", "fake-alert-webhook-secret")
     monkeypatch.setenv("ALERT_COOLDOWN_MINUTES", "60")
     get_settings.cache_clear()
     calls = []
@@ -45,6 +46,7 @@ def alerts(intake, monkeypatch):
     async def webhook(request):
         assert request.method == "POST"
         assert str(request.url) == "https://alerts.example.com/webhook"
+        assert request.headers["X-Sniff-Webhook-Secret"] == "fake-alert-webhook-secret"
         assert "apikey" not in request.headers
         calls.append(json.loads(request.content))
         outcome = outcomes.pop(0) if outcomes else 200
