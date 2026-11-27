@@ -1,0 +1,99 @@
+{
+  "id": "SniffReporter001",
+  "name": "Sniff · Report to watchdog",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "workflow_external_id",
+              "type": "string"
+            },
+            {
+              "name": "workflow_name",
+              "type": "string"
+            },
+            {
+              "name": "run_id",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "duration_ms",
+              "type": "number"
+            },
+            {
+              "name": "error_message",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "327e97c2-2786-4162-8725-000000000001",
+      "name": "Receive report",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sniff.example.com/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { platform: 'n8n', workflow_external_id: $json.workflow_external_id, workflow_name: $json.workflow_name, run_id: $json.run_id, status: $json.status, duration_ms: $json.duration_ms ?? null, error_message: $json.error_message ?? null } }}",
+        "options": {
+          "timeout": 2000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "327e97c2-2786-4162-8725-000000000002",
+      "name": "POST run event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SniffHeaderAuth1",
+          "name": "Sniff API key"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Receive report": {
+      "main": [
+        [
+          {
+            "node": "POST run event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false
+}

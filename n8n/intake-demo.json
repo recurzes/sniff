@@ -1,0 +1,267 @@
+{
+  "id": "SniffIntakeDemo1",
+  "name": "Sniff · Intake demo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sniff-intake-demo",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "327e97c2-2786-4162-8725-000000000003",
+      "name": "Demo webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "327e97c2-2786-4162-8725-000000000030"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "327e97c2-2786-4162-8725-000000000040",
+              "name": "started_at_ms",
+              "value": "={{ Date.now() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "327e97c2-2786-4162-8725-000000000004",
+      "name": "Record start",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "327e97c2-2786-4162-8725-000000000050",
+              "leftValue": "={{ $json.query.fail ?? '' }}",
+              "rightValue": "1",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "327e97c2-2786-4162-8725-000000000005",
+      "name": "Fail on request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "Sniff demo failure"
+      },
+      "id": "327e97c2-2786-4162-8725-000000000006",
+      "name": "Fail demo",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -110
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "SniffReporter001",
+          "mode": "id"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_external_id": "={{ $workflow.id }}",
+            "workflow_name": "={{ $workflow.name }}",
+            "run_id": "={{ $execution.id }}",
+            "status": "success",
+            "duration_ms": "={{ Date.now() - $json.started_at_ms }}",
+            "error_message": "={{ null }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow_external_id",
+              "displayName": "workflow_external_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "duration_ms",
+              "displayName": "duration_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "327e97c2-2786-4162-8725-000000000007",
+      "name": "Report success",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        680,
+        110
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "327e97c2-2786-4162-8725-000000000080",
+              "name": "result",
+              "value": "ok",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "327e97c2-2786-4162-8725-000000000008",
+      "name": "Finish demo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        920,
+        110
+      ]
+    }
+  ],
+  "connections": {
+    "Demo webhook": {
+      "main": [
+        [
+          {
+            "node": "Record start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record start": {
+      "main": [
+        [
+          {
+            "node": "Fail on request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fail on request?": {
+      "main": [
+        [
+          {
+            "node": "Fail demo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Report success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report success": {
+      "main": [
+        [
+          {
+            "node": "Finish demo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "SniffErrorDemo01"
+  },
+  "active": false
+}
