@@ -1,0 +1,303 @@
+{
+  "id": "SniffAlertRouter",
+  "name": "Sniff · Alert router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sniff-alerts",
+        "responseMode": "responseNode",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000007",
+      "name": "Receive alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7b36e079-a04a-41a1-985d-000000000006",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SniffAlertAuth01",
+          "name": "Sniff alert webhook secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7b36e079-a04a-41a1-985d-000000000008",
+                    "leftValue": "={{ $json.body?.severity ?? '' }}",
+                    "rightValue": "low",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "low"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7b36e079-a04a-41a1-985d-000000000009",
+                    "leftValue": "={{ $json.body?.severity ?? '' }}",
+                    "rightValue": "normal",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "normal"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7b36e079-a04a-41a1-985d-000000000010",
+                    "leftValue": "={{ $json.body?.severity ?? '' }}",
+                    "rightValue": "critical",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "critical"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Invalid severity"
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000011",
+      "name": "Route by severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"suppressed\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000012",
+      "name": "Accept low severity",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        550,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const alert = $input.first().json.body;\nconst ackWebhook = 'https://n8n.example.com/webhook/sniff-ack';\nconst ackLink = `${ackWebhook}?id=${encodeURIComponent(alert.incident_id)}&token=${encodeURIComponent(alert.ack_token)}`;\n\nfunction escapeSlack(value) {\n  return String(value).slice(0, 300).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');\n}\n\nconst heading = alert.severity === 'critical' ? '<!here> Sniff alert' : 'Sniff alert';\nconst text = [\n  heading,\n  `Workflow: ${escapeSlack(alert.workflow)}`,\n  `Client: ${escapeSlack(alert.client ?? 'Unassigned')}`,\n  `Incident: ${escapeSlack(alert.type)} (${escapeSlack(alert.kind)}, ${escapeSlack(alert.severity)})`,\n  `Error: ${escapeSlack(alert.error_message ?? 'None reported')}`,\n  `Occurrences: ${escapeSlack(alert.occurrence_count)}`,\n  `<${ackLink}|Acknowledge>`,\n].join('\\n');\nreturn [{ json: { text } }];"
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000013",
+      "name": "Build Slack message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ channel: 'REPLACE_WITH_SLACK_CHANNEL_ID', text: $json.text, parse: 'none', unfurl_links: false, unfurl_media: false }) }}",
+        "options": {
+          "timeout": 2000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000014",
+      "name": "Post alert to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SniffSlackAuth01",
+          "name": "Sniff Slack bot token"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ ({ status: $json.statusCode === 200 && $json.body?.ok === true ? 'delivered' : 'slack_delivery_failed' }) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode === 200 && $json.body?.ok === true ? 200 : 502 }}"
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000015",
+      "name": "Reply after Slack",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\":\"invalid_severity\"}",
+        "options": {
+          "responseCode": 422
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000016",
+      "name": "Reject unknown severity",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        550,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Receive alert": {
+      "main": [
+        [
+          {
+            "node": "Route by severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by severity": {
+      "main": [
+        [
+          {
+            "node": "Accept low severity",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject unknown severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack message": {
+      "main": [
+        [
+          {
+            "node": "Post alert to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post alert to Slack": {
+      "main": [
+        [
+          {
+            "node": "Reply after Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply after Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "active": false
+}

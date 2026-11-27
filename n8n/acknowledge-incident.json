@@ -1,0 +1,146 @@
+{
+  "id": "SniffAckWebhook1",
+  "name": "Sniff · Acknowledge incident",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "sniff-ack",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000018",
+      "name": "Open acknowledgment link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7b36e079-a04a-41a1-985d-000000000017"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://sniff.example.com/incidents/' + encodeURIComponent(String($json.query.id || 'invalid')) + '/ack' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({ token: typeof $json.query.token === 'string' ? $json.query.token : '' }) }}",
+        "options": {
+          "timeout": 8000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000019",
+      "name": "POST acknowledge",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst pages = {\n  403: [403, 'Invalid acknowledgment token'],\n  404: [404, 'Incident not found'],\n  409: [409, 'Incident is already resolved'],\n  422: [400, 'Invalid acknowledgment link'],\n};\nconst [status, message] = response.statusCode === 200 && response.body?.status === 'acknowledged'\n  ? [200, 'Acknowledged']\n  : (pages[response.statusCode] ?? [502, 'Sniff is temporarily unavailable. Try again.']);\nconst html = `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sniff acknowledgment</title></head><body><h1>${message}</h1></body></html>`;\nreturn [{ json: { status, html } }];"
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000020",
+      "name": "Build acknowledgment page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Referrer-Policy",
+                "value": "no-referrer"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7b36e079-a04a-41a1-985d-000000000021",
+      "name": "Show acknowledgment result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        780,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Open acknowledgment link": {
+      "main": [
+        [
+          {
+            "node": "POST acknowledge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST acknowledge": {
+      "main": [
+        [
+          {
+            "node": "Build acknowledgment page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build acknowledgment page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build acknowledgment page": {
+      "main": [
+        [
+          {
+            "node": "Show acknowledgment result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  },
+  "active": false
+}
