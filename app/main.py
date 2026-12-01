@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 
 from app.auth import require_api_key
 from app.intake import intake_routes
+from app.rules import rules_routes
 
 
 @asynccontextmanager
@@ -61,4 +62,5 @@ async def openapi_schema() -> JSONResponse:
 
 
 protected_routes.include_router(intake_routes)
+protected_routes.include_router(rules_routes)
 app.include_router(protected_routes)
