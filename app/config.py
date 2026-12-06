@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     supabase_url: AnyHttpUrl | None = None
     supabase_secret_key: SecretStr | None = None
     alert_webhook_url: AnyHttpUrl | None = None
+    alert_webhook_secret: SecretStr | None = None
     alert_cooldown_minutes: Annotated[int, Field(ge=1, le=2_147_483_647)] = 60
 
 

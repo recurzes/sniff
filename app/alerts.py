@@ -46,6 +46,8 @@ async def deliver_due_alerts(
     if url is None:
         return 0, 0
 
+    secret = db.settings.alert_webhook_secret
+    headers = {"X-Sniff-Webhook-Secret": secret.get_secret_value()} if secret else None
     sent = failed = 0
     after_id = None
     while True:
@@ -70,7 +72,7 @@ async def deliver_due_alerts(
         if payload is not None:
             try:
                 async with timeout(3):
-                    response = await http.post(str(url), json=payload)
+                    response = await http.post(str(url), json=payload, headers=headers)
                 delivered = response.status_code == 200
             except (HTTPError, TimeoutError):
                 pass
