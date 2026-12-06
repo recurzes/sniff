@@ -1,0 +1,153 @@
+{
+  "name": "Sniff · Make reporter demo",
+  "flow": [
+    {
+      "id": 1,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true
+      },
+      "mapper": {
+        "url": "https://sniff.example.com/health",
+        "method": "get",
+        "qs": [],
+        "headers": [],
+        "timeout": "10",
+        "shareCookies": false,
+        "parseResponse": false,
+        "followRedirect": false,
+        "rejectUnauthorized": true
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0,
+          "name": "Demo work"
+        }
+      },
+      "onerror": [
+        {
+          "id": 3,
+          "module": "http:ActionSendData",
+          "version": 3,
+          "parameters": {
+            "handleErrors": true
+          },
+          "mapper": {
+            "url": "https://sniff.example.com/events",
+            "method": "post",
+            "qs": [],
+            "headers": [
+              {
+                "name": "X-API-Key",
+                "value": "REPLACE_WITH_MAKE_API_KEY"
+              }
+            ],
+            "timeout": "2",
+            "shareCookies": false,
+            "parseResponse": true,
+            "followRedirect": false,
+            "rejectUnauthorized": true,
+            "bodyType": "raw",
+            "contentType": "application/json",
+            "data": "{\n  \"platform\": \"make\",\n  \"workflow_external_id\": \"{{var.scenario.id}}\",\n  \"workflow_name\": \"Sniff Make demo\",\n  \"run_id\": \"{{var.scenario.executionId}}\",\n  \"status\": \"error\",\n  \"error_message\": \"Demo work request failed\"\n}"
+          },
+          "metadata": {
+            "designer": {
+              "x": 320,
+              "y": 310,
+              "name": "Report error"
+            }
+          },
+          "onerror": [
+            {
+              "id": 6,
+              "module": "builtin:Rollback",
+              "version": 1,
+              "metadata": {
+                "designer": {
+                  "x": 650,
+                  "y": 475
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "module": "builtin:Rollback",
+          "version": 1,
+          "metadata": {
+            "designer": {
+              "x": 650,
+              "y": 310
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": true
+      },
+      "mapper": {
+        "url": "https://sniff.example.com/events",
+        "method": "post",
+        "qs": [],
+        "headers": [
+          {
+            "name": "X-API-Key",
+            "value": "REPLACE_WITH_MAKE_API_KEY"
+          }
+        ],
+        "timeout": "2",
+        "shareCookies": false,
+        "parseResponse": true,
+        "followRedirect": false,
+        "rejectUnauthorized": true,
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\n  \"platform\": \"make\",\n  \"workflow_external_id\": \"{{var.scenario.id}}\",\n  \"workflow_name\": \"Sniff Make demo\",\n  \"run_id\": \"{{var.scenario.executionId}}\",\n  \"status\": \"success\"\n}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 320,
+          "y": 0,
+          "name": "Report success"
+        }
+      },
+      "onerror": [
+        {
+          "id": 4,
+          "module": "builtin:Ignore",
+          "version": 1,
+          "metadata": {
+            "designer": {
+              "x": 680,
+              "y": 150
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "dataloss": false,
+      "dlq": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

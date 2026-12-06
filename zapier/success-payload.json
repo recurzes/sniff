@@ -1,0 +1,7 @@
+{
+  "platform": "zapier",
+  "workflow_external_id": "sniff-zapier-demo",
+  "workflow_name": "Sniff Zapier demo",
+  "run_id": "example-trigger-id",
+  "status": "success"
+}
