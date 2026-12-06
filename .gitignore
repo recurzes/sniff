@@ -16,3 +16,4 @@ __pycache__/
 /supabase/.branches/
 /supabase/.temp/
 notes/
+*.mp4

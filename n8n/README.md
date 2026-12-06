@@ -17,10 +17,12 @@ Use the production URL shown in **Demo webhook**, which ends in `/webhook/sniff-
 $sniffDemoUrl = Read-Host 'Demo production webhook URL'
 curl.exe -fsS -X POST "$sniffDemoUrl"
 curl.exe -sS -i -X POST "$($sniffDemoUrl)?fail=1"
+curl.exe -fsS -X POST "$($sniffDemoUrl)?slow=1"
 ```
 
 - The first run returns `{"result":"ok"}` and records a `success` event.
 - The second run fails at **Fail demo**. **Sniff · Report failed execution** sends an `error` event with `Sniff demo failure` and the failed execution ID.
+- The third run waits two seconds before reporting success. Set that demo workflow's `max_duration_seconds` to `1` in Sniff before triggering it to show a low-severity slow run on `/status`.
 - Stop the Sniff API and send the first request again. The demo still returns `{"result":"ok"}`. The reporter times out after two seconds and both calling nodes continue on error without retrying.
 
 ## Onboard a watched workflow
